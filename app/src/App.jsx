@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
   BadgeCheck,
@@ -76,6 +76,7 @@ const NAV_ITEMS = [
   { id: "dashboard", label: "工作台", icon: "LayoutDashboard" },
   { id: "map", label: "任务地图", icon: "Map" },
   { id: "input", label: "输入流", icon: "BookOpen" },
+  { id: "history", label: "历史档案", icon: "Clock3" },
   { id: "portfolio", label: "作品档案", icon: "Archive" },
 ];
 
@@ -262,6 +263,44 @@ const SCORE_BARS = [
 ];
 
 const getFeedbackEndpoint = () => `${import.meta.env.BASE_URL}api/feedback`;
+const HISTORY_STORAGE_KEY = "cando-quest-history-records";
+
+const readHistoryRecords = () => {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(HISTORY_STORAGE_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed.filter(Boolean).slice(0, 50) : [];
+  } catch {
+    return [];
+  }
+};
+
+const buildHistoryRecord = ({ mission, draft, feedback }) => {
+  const words = String(draft || "").trim().split(/\s+/).filter(Boolean);
+  return {
+    id: `${Date.now()}-${mission?.id || "mission"}`,
+    missionId: mission?.id || "",
+    missionTitle: mission?.title || "未命名任务",
+    level: mission?.level || "A2",
+    scene: mission?.scene || "真实任务",
+    criteria: Array.isArray(mission?.criteria) ? mission.criteria : [],
+    chunks: Array.isArray(mission?.chunks) ? mission.chunks : [],
+    draft: String(draft || ""),
+    feedback,
+    wordCount: words.length,
+    createdAt: new Date().toISOString(),
+  };
+};
+
+const formatArchiveDate = (date) => {
+  if (!date) return "刚刚";
+  return new Date(date).toLocaleString("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
 const cleanLines = (items, fallback = []) => {
   const source = Array.isArray(items) && items.length ? items : fallback;
@@ -537,7 +576,7 @@ function Dashboard({ mission, selectedNode, selectedInput, feedbackReady, feedba
   );
 }
 
-function MissionRoom({ mission, feedback, setFeedback, onBack }) {
+function MissionRoom({ mission, feedback, setFeedback, onBack, onSaveHistory }) {
   const [draft, setDraft] = useState(mission.draft);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -583,6 +622,7 @@ function MissionRoom({ mission, feedback, setFeedback, onBack }) {
         throw new Error(data.error || "AI feedback failed");
       }
       setFeedback(data.feedback);
+      onSaveHistory?.(buildHistoryRecord({ mission, draft, feedback: data.feedback }));
     } catch (error) {
       setSubmitError(error.message || "AI feedback failed");
     } finally {
@@ -948,6 +988,194 @@ function InputView({ selectedInput, onSelectInput }) {
   );
 }
 
+function HistoryView({ records, onStartMission }) {
+  const sortedRecords = useMemo(
+    () => [...records].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)),
+    [records],
+  );
+  const [selectedId, setSelectedId] = useState(sortedRecords[0]?.id || "");
+
+  useEffect(() => {
+    if (!sortedRecords.length) {
+      setSelectedId("");
+      return;
+    }
+    if (!sortedRecords.some((record) => record.id === selectedId)) {
+      setSelectedId(sortedRecords[0].id);
+    }
+  }, [selectedId, sortedRecords]);
+
+  const selectedRecord = sortedRecords.find((record) => record.id === selectedId) || sortedRecords[0];
+  const totalWords = sortedRecords.reduce((sum, record) => sum + Number(record.wordCount || 0), 0);
+  const scoredRecords = sortedRecords.filter((record) => Number.isFinite(Number(record.feedback?.taskCompletion?.score)));
+  const averageScore = scoredRecords.length
+    ? Math.round(scoredRecords.reduce((sum, record) => sum + Number(record.feedback.taskCompletion.score), 0) / scoredRecords.length)
+    : 0;
+  const latestDate = sortedRecords[0] ? formatArchiveDate(sortedRecords[0].createdAt) : "暂无";
+
+  return (
+    <main className="page-shell history-page">
+      <section className="hero-copy">
+        <h1>历史档案</h1>
+        <p>回看每一次答题记录和 AI 批改记录，把一次反馈变成下一次表达的证据。</p>
+      </section>
+
+      <section className="history-summary">
+        <div className="panel history-stat">
+          <IconTile icon="Archive" tone="mint" label="提交次数" />
+          <div><strong>{sortedRecords.length}</strong><span>次提交</span></div>
+        </div>
+        <div className="panel history-stat">
+          <IconTile icon="BadgeCheck" tone="sky" label="平均完成度" />
+          <div><strong>{averageScore || "--"}</strong><span>平均完成度</span></div>
+        </div>
+        <div className="panel history-stat">
+          <IconTile icon="FileText" tone="sun" label="累计字数" />
+          <div><strong>{totalWords}</strong><span>累计 words</span></div>
+        </div>
+        <div className="panel history-stat">
+          <IconTile icon="Clock3" tone="coral" label="最近记录" />
+          <div><strong>{latestDate}</strong><span>最近一次</span></div>
+        </div>
+      </section>
+
+      {sortedRecords.length ? (
+        <section className="history-layout">
+          <aside className="panel history-list-panel">
+            <div className="section-heading">
+              <div>
+                <h2>答题时间线</h2>
+                <p>点击记录查看草稿和批改。</p>
+              </div>
+              <Icon name="Clock3" size={22} />
+            </div>
+            <div className="history-record-list">
+              {sortedRecords.map((record) => (
+                <button
+                  className={`history-record-item ${selectedRecord?.id === record.id ? "is-active" : ""}`}
+                  key={record.id}
+                  onClick={() => setSelectedId(record.id)}
+                >
+                  <span className="history-record-item__date">{formatArchiveDate(record.createdAt)}</span>
+                  <strong>{record.missionTitle}</strong>
+                  <small>{record.level} / {record.scene} / {record.wordCount || 0} words</small>
+                  <span className="history-record-item__score">
+                    {record.feedback?.taskCompletion?.score ?? "--"} 分
+                  </span>
+                </button>
+              ))}
+            </div>
+          </aside>
+
+          {selectedRecord ? <HistoryDetail record={selectedRecord} /> : null}
+        </section>
+      ) : (
+        <section className="panel history-empty">
+          <IconTile icon="Archive" tone="mint" label="历史档案" />
+          <div>
+            <h2>还没有答题记录</h2>
+            <p>完成一次真实任务并提交 AI 反馈后，这里会自动保存你的原始答案、AI 批改和范文。</p>
+            <button className="primary-button" onClick={onStartMission}>
+              <Icon name="Send" size={17} />
+              去完成一次任务
+            </button>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+function HistoryDetail({ record }) {
+  const feedback = record.feedback || {};
+  const score = feedback.taskCompletion?.score ?? "--";
+  const priorities = cleanLines(feedback.priorities, ["继续补充更清楚的请求、原因和礼貌结尾"]);
+  const strengths = cleanLines(feedback.strengths, ["已经完成一次真实表达"]);
+  const chunks = cleanLines(feedback.chunksToReuse, record.chunks || []);
+  const phraseFallback = chunks.map((phrase) => ({
+    phraseEn: phrase,
+    phraseZh: "可复用表达",
+    useCaseZh: "下次完成类似任务时复用",
+  }));
+  const grammarRows = correctionRows(feedback.grammarCorrections, feedback.languageNotes);
+  const vocabularyRows = correctionRows(feedback.vocabularyCorrections);
+  const phraseRowsData = phraseRows(feedback.phraseSuggestions, phraseFallback);
+  const translations = translationRows(feedback.translations);
+  const modelEssay = feedback.modelEssay || { en: feedback.betterVersion || "", zh: "" };
+
+  return (
+    <article className="panel history-detail">
+      <div className="history-detail__head">
+        <div>
+          <span className="eyebrow">{record.level} / {record.scene}</span>
+          <h2>{record.missionTitle}</h2>
+          <p>{formatArchiveDate(record.createdAt)} / {record.wordCount || 0} words</p>
+        </div>
+        <div className="history-score">
+          <strong>{score}</strong>
+          <span>AI 评分</span>
+        </div>
+      </div>
+
+      <div className="history-detail-grid">
+        <section className="history-section">
+          <div className="history-section__title">
+            <Icon name="FileText" size={20} />
+            <h3>答题记录</h3>
+          </div>
+          <p className="history-draft-text">{record.draft}</p>
+        </section>
+
+        <section className="history-section">
+          <div className="history-section__title">
+            <Icon name="Bot" size={20} />
+            <h3>AI 批改摘要</h3>
+          </div>
+          <p>{feedback.summary || "AI 已完成批改。"}</p>
+          <small>{feedback.taskCompletion?.reason || "已按任务目标检查完成度。"}</small>
+          <div className="history-chip-row">
+            {priorities.map((item) => <span key={item}>{item}</span>)}
+          </div>
+        </section>
+      </div>
+
+      <div className="history-mini-grid">
+        <div><strong>{grammarRows.length}</strong><span>语法点</span></div>
+        <div><strong>{vocabularyRows.length}</strong><span>用词点</span></div>
+        <div><strong>{phraseRowsData.length}</strong><span>建议短语</span></div>
+        <div><strong>{translations.length}</strong><span>互译条目</span></div>
+      </div>
+
+      <div className="history-chip-section">
+        <strong>做得好的地方</strong>
+        <div className="history-chip-row">
+          {strengths.map((item) => <span key={item}>{item}</span>)}
+        </div>
+      </div>
+
+      <div className="history-feedback-grid">
+        <CorrectionPanel
+          title="语法纠正"
+          icon="ClipboardCheck"
+          tone="coral"
+          rows={grammarRows}
+          emptyText="这条记录没有明显语法问题。"
+        />
+        <CorrectionPanel
+          title="用词纠正"
+          icon="BookOpen"
+          tone="sky"
+          rows={vocabularyRows}
+          emptyText="这条记录没有必须替换的用词。"
+        />
+      </div>
+      <PhrasePanel rows={phraseRowsData} />
+      <TranslationPanel rows={translations} />
+      <ModelEssayPanel modelEssay={modelEssay} />
+    </article>
+  );
+}
+
 function PortfolioView() {
   return (
     <main className="page-shell portfolio-page">
@@ -1011,12 +1239,25 @@ export function App() {
   const [selectedNode, setSelectedNode] = useState(ABILITY_NODES[1]);
   const [selectedInput, setSelectedInput] = useState(INPUT_ASSETS[0]);
   const [feedback, setFeedback] = useState(null);
+  const [historyRecords, setHistoryRecords] = useState(readHistoryRecords);
   const mission = MISSIONS[missionIndex];
   const feedbackReady = Boolean(feedback);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(historyRecords));
+    } catch {
+      // Local storage can be unavailable in private browsing; the current session still works.
+    }
+  }, [historyRecords]);
 
   const handleNextMission = () => {
     setMissionIndex((index) => (index + 1) % MISSIONS.length);
     setFeedback(null);
+  };
+
+  const handleSaveHistory = (record) => {
+    setHistoryRecords((records) => [record, ...records].slice(0, 50));
   };
 
   return (
@@ -1048,11 +1289,13 @@ export function App() {
           feedback={feedback}
           setFeedback={setFeedback}
           onBack={() => setActiveView("dashboard")}
+          onSaveHistory={handleSaveHistory}
         />
       ) : null}
 
       {activeView === "map" ? <MapView selectedNode={selectedNode} onSelectNode={setSelectedNode} /> : null}
       {activeView === "input" ? <InputView selectedInput={selectedInput} onSelectInput={setSelectedInput} /> : null}
+      {activeView === "history" ? <HistoryView records={historyRecords} onStartMission={() => setActiveView("mission")} /> : null}
       {activeView === "portfolio" ? <PortfolioView /> : null}
     </div>
   );

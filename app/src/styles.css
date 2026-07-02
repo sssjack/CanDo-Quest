@@ -53,6 +53,12 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  cursor: wait;
+  opacity: 0.68;
+  transform: none;
+}
+
 button:focus-visible,
 textarea:focus-visible {
   outline: 3px solid rgba(78, 157, 230, 0.34);
@@ -854,6 +860,13 @@ textarea:focus-visible {
 .writing-actions {
   justify-content: space-between;
   margin-top: 18px;
+}
+
+.inline-error {
+  margin: 12px 0 0;
+  color: #b83b2e;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .chunk-list {

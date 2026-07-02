@@ -261,6 +261,13 @@ const SCORE_BARS = [
   { label: "词块迁移", value: 70, tone: "sun" },
 ];
 
+const getFeedbackEndpoint = () => `${import.meta.env.BASE_URL}api/feedback`;
+
+const cleanLines = (items, fallback = []) => {
+  const source = Array.isArray(items) && items.length ? items : fallback;
+  return source.map((item) => String(item || "").trim()).filter(Boolean).slice(0, 4);
+};
+
 function Icon({ name, size = 20, strokeWidth = 2 }) {
   const LucideIcon = iconOf(name);
   return <LucideIcon size={size} strokeWidth={strokeWidth} aria-hidden="true" />;
@@ -399,7 +406,10 @@ function MissionCard({ mission, onStart, onNext }) {
   );
 }
 
-function FeedbackPanel({ feedbackReady, onOpenMission }) {
+function FeedbackPanel({ feedbackReady, feedback, onOpenMission }) {
+  const completionScore = feedback?.taskCompletion?.score || (feedbackReady ? 88 : 82);
+  const feedbackSummary = feedback?.summary || (feedbackReady ? "真实 AI 反馈已生成。" : "过去时一致性 + 礼貌请求词块。");
+
   return (
     <aside className="panel feedback-panel">
       <div className="section-heading">
@@ -411,7 +421,7 @@ function FeedbackPanel({ feedbackReady, onOpenMission }) {
       </div>
 
       <div className="feedback-bars">
-        <Progress label="任务完成度" value={feedbackReady ? 88 : 82} tone="mint" />
+        <Progress label="任务完成度" value={completionScore} tone="mint" />
         <Progress label="本周输入量" value={feedbackReady ? 72 : 64} tone="sky" meta="38 min" />
       </div>
 
@@ -419,7 +429,7 @@ function FeedbackPanel({ feedbackReady, onOpenMission }) {
         <IconTile icon={feedbackReady ? "BadgeCheck" : "WandSparkles"} tone={feedbackReady ? "mint" : "sky"} label="AI Coach" />
         <div>
           <strong>{feedbackReady ? "修订方向已锁定" : "下次优先改进"}</strong>
-          <p>{feedbackReady ? "保留礼貌请求词块，把原因放在第二句并补上具体日期。" : "过去时一致性 + 礼貌请求词块。"}</p>
+          <p>{feedbackSummary}</p>
         </div>
       </div>
 
@@ -494,7 +504,7 @@ function InputStream({ selectedInput, onSelectInput, expanded = false }) {
   );
 }
 
-function Dashboard({ mission, selectedNode, selectedInput, feedbackReady, onStart, onNext, onSelectNode, onSelectInput }) {
+function Dashboard({ mission, selectedNode, selectedInput, feedbackReady, feedback, onStart, onNext, onSelectNode, onSelectInput }) {
   return (
     <main className="page-shell">
       <section className="hero-copy">
@@ -505,16 +515,52 @@ function Dashboard({ mission, selectedNode, selectedInput, feedbackReady, onStar
       <section className="dashboard-grid">
         <AbilityMap selectedNode={selectedNode} onSelectNode={onSelectNode} />
         <MissionCard mission={mission} onStart={onStart} onNext={onNext} />
-        <FeedbackPanel feedbackReady={feedbackReady} onOpenMission={onStart} />
+        <FeedbackPanel feedbackReady={feedbackReady} feedback={feedback} onOpenMission={onStart} />
         <InputStream selectedInput={selectedInput} onSelectInput={onSelectInput} />
       </section>
     </main>
   );
 }
 
-function MissionRoom({ mission, feedbackReady, setFeedbackReady, onBack }) {
+function MissionRoom({ mission, feedback, setFeedback, onBack }) {
   const [draft, setDraft] = useState(mission.draft);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const wordCount = useMemo(() => draft.trim().split(/\s+/).filter(Boolean).length, [draft]);
+  const feedbackReady = Boolean(feedback);
+  const feedbackLines = cleanLines(feedback?.priorities, ["提交后会对照成功标准给出建议"]);
+  const feedbackChunks = cleanLines(feedback?.chunksToReuse, mission.chunks.slice(0, 2));
+
+  const submitFeedback = async () => {
+    setIsSubmitting(true);
+    setSubmitError("");
+    try {
+      const response = await fetch(getFeedbackEndpoint(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mission: {
+            id: mission.id,
+            title: mission.title,
+            level: mission.level,
+            scene: mission.scene,
+            criteria: mission.criteria,
+            chunks: mission.chunks,
+          },
+          draft,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "AI feedback failed");
+      }
+      setFeedback(data.feedback);
+    } catch (error) {
+      setSubmitError(error.message || "AI feedback failed");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <main className="page-shell mission-room">
@@ -552,11 +598,12 @@ function MissionRoom({ mission, feedbackReady, setFeedbackReady, onBack }) {
             <div className="chunk-list">
               {mission.chunks.map((chunk) => <span key={chunk}>{chunk}</span>)}
             </div>
-            <button className="primary-button" onClick={() => setFeedbackReady(true)}>
+            <button className="primary-button" onClick={submitFeedback} disabled={isSubmitting}>
               <Icon name="Send" size={17} />
-              提交给 AI 反馈
+              {isSubmitting ? "AI 反馈生成中" : "提交给 AI 反馈"}
             </button>
           </div>
+          {submitError ? <p className="inline-error">{submitError}</p> : null}
         </section>
 
         <aside className="panel coach-panel">
@@ -571,14 +618,16 @@ function MissionRoom({ mission, feedbackReady, setFeedbackReady, onBack }) {
           <CoachCard tone="sun" title="成功标准" lines={mission.criteria} icon="ClipboardCheck" />
           <CoachCard
             tone="coral"
-            title={feedbackReady ? "反馈预览" : "反馈等待中"}
-            lines={
-              feedbackReady
-                ? ["请求已经清楚", "补充具体截止日期", "结尾可以更自然"]
-                : ["提交后会对照成功标准给出建议"]
-            }
+            title={feedbackReady ? "真实 AI 反馈" : "反馈等待中"}
+            lines={feedbackLines}
             icon={feedbackReady ? "BadgeCheck" : "Clock3"}
           />
+          {feedback?.betterVersion ? (
+            <CoachCard tone="mint" title="改写示范" lines={[feedback.betterVersion]} icon="FileText" />
+          ) : null}
+          {feedbackChunks.length && feedbackReady ? (
+            <CoachCard tone="sky" title="下次复用" lines={feedbackChunks} icon="RotateCcw" />
+          ) : null}
         </aside>
       </section>
     </main>
@@ -690,12 +739,13 @@ export function App() {
   const [missionIndex, setMissionIndex] = useState(0);
   const [selectedNode, setSelectedNode] = useState(ABILITY_NODES[1]);
   const [selectedInput, setSelectedInput] = useState(INPUT_ASSETS[0]);
-  const [feedbackReady, setFeedbackReady] = useState(false);
+  const [feedback, setFeedback] = useState(null);
   const mission = MISSIONS[missionIndex];
+  const feedbackReady = Boolean(feedback);
 
   const handleNextMission = () => {
     setMissionIndex((index) => (index + 1) % MISSIONS.length);
-    setFeedbackReady(false);
+    setFeedback(null);
   };
 
   return (
@@ -713,6 +763,7 @@ export function App() {
           selectedNode={selectedNode}
           selectedInput={selectedInput}
           feedbackReady={feedbackReady}
+          feedback={feedback}
           onStart={() => setActiveView("mission")}
           onNext={handleNextMission}
           onSelectNode={setSelectedNode}
@@ -723,8 +774,8 @@ export function App() {
       {activeView === "mission" ? (
         <MissionRoom
           mission={mission}
-          feedbackReady={feedbackReady}
-          setFeedbackReady={setFeedbackReady}
+          feedback={feedback}
+          setFeedback={setFeedback}
           onBack={() => setActiveView("dashboard")}
         />
       ) : null}

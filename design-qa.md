@@ -24,3 +24,9 @@ final result: passed
 ## Build
 
 - `npm run build` passed.
+
+## AI Feedback
+
+- The mission room submits learner drafts to the server-side `/cando-quest/api/feedback` proxy.
+- The proxy uses the server-only PixelForge DeepSeek/OpenAI-compatible configuration; no AI key is bundled into the browser app.
+- Live request verification returned HTTP 200 with a score, concrete priorities, and an improved version.

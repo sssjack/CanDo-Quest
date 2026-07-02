@@ -131,88 +131,162 @@ const ABILITY_NODES = [
   },
 ];
 
-const MISSIONS = [
+const DISCUSSION_TOPICS = [
+  { topic: "电影和剧集", scene: "线上娱乐", icon: "Play", detail: "最近看过的一部电影或剧集" },
+  { topic: "音乐和演唱会", scene: "兴趣分享", icon: "Headphones", detail: "你常听的一种音乐风格" },
+  { topic: "游戏和电竞", scene: "游戏社群", icon: "MessageCircle", detail: "你喜欢的一款游戏" },
+  { topic: "旅行计划", scene: "跨文化旅行", icon: "Plane", detail: "你想去的一个城市" },
+  { topic: "城市生活", scene: "日常聊天", icon: "Map", detail: "你所在城市的生活节奏" },
+  { topic: "学习语言", scene: "语言交换", icon: "BookOpen", detail: "你学习英语的一个方法" },
+  { topic: "AI 工具", scene: "科技讨论", icon: "Bot", detail: "你最近用过的一个 AI 工具" },
+  { topic: "社交媒体", scene: "网络观点", icon: "UsersRound", detail: "你常用的一个社交平台" },
+  { topic: "健康习惯", scene: "生活方式", icon: "Target", detail: "你想坚持的一个健康习惯" },
+  { topic: "运动健身", scene: "兴趣交流", icon: "Route", detail: "你喜欢或想尝试的运动" },
+  { topic: "食物和餐厅", scene: "文化分享", icon: "FileText", detail: "你推荐的一道本地食物" },
+  { topic: "工作和职业", scene: "职业交流", icon: "PackageCheck", detail: "你感兴趣的一种工作方式" },
+  { topic: "学校和专业", scene: "校园讨论", icon: "GraduationCap", detail: "你喜欢或不喜欢的一门课" },
+  { topic: "远程办公", scene: "现代生活", icon: "LayoutDashboard", detail: "你对在家办公的看法" },
+  { topic: "环保选择", scene: "公共议题", icon: "BookmarkPlus", detail: "一个你愿意做的环保行动" },
+  { topic: "宠物和动物", scene: "轻松聊天", icon: "Circle", detail: "你喜欢的一种宠物或动物" },
+  { topic: "书籍和阅读", scene: "深度讨论", icon: "LibraryBig", detail: "一本影响过你的书" },
+  { topic: "节日和传统", scene: "文化交流", icon: "Sparkles", detail: "你喜欢的一个节日" },
+  { topic: "购物和消费", scene: "生活选择", icon: "Archive", detail: "你最近买过的一个实用物品" },
+  { topic: "未来目标", scene: "个人成长", icon: "Target", detail: "你今年想完成的一个目标" },
+];
+
+const DISCUSSION_MOVES = [
   {
-    id: "extension-email",
-    level: "A2",
-    scene: "校园沟通",
-    title: "给老师写一封申请延期的邮件",
-    subtitle: "先读两个同水平样例，再写 80-120 词。AI 会聚焦礼貌程度、原因清晰度和词块使用。",
-    icon: "MailCheck",
-    tone: "coral",
-    criteria: ["请求明确", "原因清楚", "语气礼貌", "结尾得体"],
-    chunks: ["I was wondering if...", "Would it be possible to...", "because of..."],
-    draft:
-      "Dear Ms. Chen,\n\nI was wondering if it would be possible to hand in my history report two days later. I had a fever this week and could not finish the research on time.\n\nThank you for understanding.\nBest regards,\nKiki",
+    label: "开启话题",
+    level: "A2+",
+    goal: "自然开启一个聊天话题",
+    criteria: ["开场自然", "说明背景", "提出问题", "语气友好"],
+    chunks: ["I was wondering what you think about...", "Have you ever tried...", "What is it like in your country?"],
   },
   {
-    id: "travel-story",
-    level: "A2",
-    scene: "过去经历",
-    title: "讲述一次旅行经历",
-    subtitle: "用时间线讲清楚出发、途中和印象最深的一个时刻，录音或写作都可以。",
-    icon: "Plane",
-    tone: "mint",
-    criteria: ["时间顺序", "动词过去式", "地点细节", "感受明确"],
-    chunks: ["First, we arrived at...", "The best part was...", "I felt nervous but excited."],
-    draft:
-      "Last month I went to Hangzhou with my cousin. We arrived at the train station at 9 a.m. The best part was walking near the lake in the evening.",
-  },
-  {
-    id: "product-intro",
+    label: "表达观点",
     level: "B1",
-    scene: "展示表达",
-    title: "做一次 60 秒产品介绍",
-    subtitle: "围绕目标用户、核心卖点和使用场景组织表达，练习观点和理由的连接。",
-    icon: "PackageCheck",
-    tone: "sky",
-    criteria: ["目标用户", "功能描述", "理由连接", "收尾号召"],
-    chunks: ["This product is designed for...", "The reason why it helps is that...", "Compared with..."],
-    draft:
-      "This product is designed for students who want to practice English every day. The reason why it helps is that each task is connected with a real situation.",
+    goal: "表达观点并给出一个理由",
+    criteria: ["观点明确", "理由具体", "连接自然", "留出互动"],
+    chunks: ["In my opinion...", "The main reason is that...", "What do you think?"],
+  },
+  {
+    label: "追问细节",
+    level: "A2+",
+    goal: "追问对方的经历和细节",
+    criteria: ["问题具体", "承接对方", "避免审问感", "回应友好"],
+    chunks: ["That sounds interesting.", "Could you tell me more about...", "How did you feel when...?"],
+  },
+  {
+    label: "分享经历",
+    level: "B1",
+    goal: "分享自己的真实经历",
+    criteria: ["时间清楚", "细节具体", "感受明确", "结尾能继续聊"],
+    chunks: ["Last time I...", "What surprised me was...", "Have you had a similar experience?"],
+  },
+  {
+    label: "礼貌不同意",
+    level: "B1",
+    goal: "礼貌表达不同意见",
+    criteria: ["先认可对方", "提出不同点", "给出理由", "语气尊重"],
+    chunks: ["I see your point, but...", "I partly agree with you.", "From my experience..."],
+  },
+  {
+    label: "比较选择",
+    level: "B1",
+    goal: "比较两个选择并说明偏好",
+    criteria: ["比较清楚", "偏好明确", "理由完整", "词块准确"],
+    chunks: ["Compared with...", "I would rather...", "It depends on..."],
+  },
+  {
+    label: "给出建议",
+    level: "B1",
+    goal: "给外国网友一个实用建议",
+    criteria: ["建议具体", "解释原因", "语气不强硬", "有后续问题"],
+    chunks: ["You might want to...", "It may help to...", "If I were you, I would..."],
+  },
+  {
+    label: "澄清误会",
+    level: "B1",
+    goal: "澄清自己的意思",
+    criteria: ["指出误会", "重新解释", "举例说明", "保持礼貌"],
+    chunks: ["What I mean is...", "Sorry, I did not mean that...", "For example..."],
+  },
+  {
+    label: "总结对方观点",
+    level: "B1+",
+    goal: "总结对方观点并继续讨论",
+    criteria: ["总结准确", "回应观点", "提出延伸", "衔接自然"],
+    chunks: ["So you mean that...", "That makes sense because...", "Another thing I wonder is..."],
+  },
+  {
+    label: "深入讨论",
+    level: "B1+",
+    goal: "把聊天推进到更深入的层次",
+    criteria: ["问题有深度", "观点有层次", "例子具体", "互动开放"],
+    chunks: ["One thing I find interesting is...", "This makes me think about...", "Do you think this will change in the future?"],
   },
 ];
+
+const DISCUSSION_TONES = ["mint", "sky", "coral", "sun"];
+
+const MISSIONS = DISCUSSION_TOPICS.flatMap((topic, topicIndex) =>
+  DISCUSSION_MOVES.map((move, moveIndex) => ({
+    id: `online-discussion-${topicIndex + 1}-${moveIndex + 1}`,
+    level: move.level,
+    scene: topic.scene,
+    title: `${move.label}: ${topic.topic}`,
+    subtitle: `目标是能跟外国网友围绕「${topic.topic}」${move.goal}。写 90-130 words，先回应对方，再补充自己的观点，并留下一个能继续聊的问题。`,
+    icon: topic.icon,
+    tone: DISCUSSION_TONES[(topicIndex + moveIndex) % DISCUSSION_TONES.length],
+    criteria: move.criteria,
+    chunks: move.chunks,
+    draft:
+      `Hi! I have been thinking about ${topic.detail}. ` +
+      `${move.chunks[0]} I want to share my idea and also hear your experience. ` +
+      `For me, this topic is interesting because it connects with daily life. What do you think?`,
+  })),
+);
 
 const INPUT_ASSETS = [
   {
     id: "mail-sample",
-    title: "邮件样例",
-    level: "A2",
+    title: "网友回复样例",
+    level: "A2+",
     time: "3 min",
-    icon: "MailCheck",
+    icon: "MessageCircle",
     tone: "coral",
-    chunk: "Would it be possible to...",
-    detail: "延期、请假、预约变更的礼貌请求样例。",
+    chunk: "What do you think about...?",
+    detail: "学习如何自然开场、回应对方观点，并留下一个继续聊的问题。",
   },
   {
     id: "short-story",
-    title: "短故事",
-    level: "A2",
+    title: "观点短帖",
+    level: "B1",
     time: "5 min",
     icon: "BookOpen",
     tone: "mint",
-    chunk: "because, so, however",
-    detail: "过去经历微故事，适合复述和改写。",
+    chunk: "In my opinion..., because...",
+    detail: "围绕生活、兴趣和文化话题表达观点，并用 because / however 连接理由。",
   },
   {
     id: "listening",
-    title: "对话听力",
-    level: "A2+",
+    title: "追问句库",
+    level: "B1",
     time: "4 min",
     icon: "Headphones",
     tone: "sky",
-    chunk: "I was wondering if...",
-    detail: "师生沟通场景，带文本稿和关键词。",
+    chunk: "Could you tell me more about...?",
+    detail: "积累让聊天继续下去的追问、澄清和回应句式。",
   },
   {
     id: "reading-note",
-    title: "活动说明阅读",
+    title: "文化讨论短文",
     level: "B1",
     time: "6 min",
     icon: "FileText",
     tone: "sun",
-    chunk: "Please make sure that...",
-    detail: "从说明中提取时间、地点和行动要求。",
+    chunk: "I see your point, but...",
+    detail: "阅读不同文化视角的短文，练习礼貌同意、不同意和补充观点。",
   },
 ];
 
@@ -308,16 +382,6 @@ const cleanLines = (items, fallback = []) => {
 };
 
 const correctionRows = (items, fallback = []) => {
-  const source = Array.isArray(items) && items.length ? items : fallback;
-  return source.filter(Boolean).slice(0, 4);
-};
-
-const phraseRows = (items, fallback = []) => {
-  const source = Array.isArray(items) && items.length ? items : fallback;
-  return source.filter(Boolean).slice(0, 5);
-};
-
-const translationRows = (items, fallback = []) => {
   const source = Array.isArray(items) && items.length ? items : fallback;
   return source.filter(Boolean).slice(0, 4);
 };
@@ -582,21 +646,9 @@ function MissionRoom({ mission, feedback, setFeedback, onBack, onSaveHistory }) 
   const [submitError, setSubmitError] = useState("");
   const wordCount = useMemo(() => draft.trim().split(/\s+/).filter(Boolean).length, [draft]);
   const feedbackReady = Boolean(feedback);
-  const feedbackLines = cleanLines(feedback?.priorities, ["提交后会对照成功标准给出建议"]);
-  const coachFeedbackLines = feedbackReady
-    ? feedbackLines.slice(0, 2).map((line) => (line.length > 54 ? `${line.slice(0, 54)}...` : line))
-    : feedbackLines;
-  const feedbackChunks = cleanLines(feedback?.chunksToReuse, mission.chunks.slice(0, 2));
-  const grammarRows = correctionRows(feedback?.grammarCorrections, feedback?.languageNotes);
-  const vocabularyRows = correctionRows(feedback?.vocabularyCorrections);
-  const phraseFallback = feedbackChunks.map((phrase) => ({
-    phraseEn: phrase,
-    phraseZh: "可复用表达",
-    useCaseZh: "下次完成类似任务时复用",
-  }));
-  const phraseRowsData = phraseRows(feedback?.phraseSuggestions, phraseFallback);
-  const translations = translationRows(feedback?.translations);
-  const modelEssay = feedback?.modelEssay || {};
+  const phraseErrorRows = correctionRows(feedback?.phraseCorrections, feedback?.phraseSuggestions);
+  const wordErrorRows = correctionRows(feedback?.wordCorrections, feedback?.vocabularyCorrections);
+  const sentenceErrorRows = correctionRows(feedback?.sentencePatternCorrections, feedback?.grammarCorrections || feedback?.languageNotes);
 
   const submitFeedback = async () => {
     setIsSubmitting(true);
@@ -657,7 +709,7 @@ function MissionRoom({ mission, feedback, setFeedback, onBack, onSaveHistory }) 
           <div className="section-heading">
             <div>
               <h2>先完成任务，再整理语言</h2>
-              <p>{wordCount} words / 建议 80-120 words</p>
+              <p>{wordCount} words / 建议 90-130 words</p>
             </div>
             <IconTile icon={mission.icon} tone={mission.tone} label={mission.title} />
           </div>
@@ -674,44 +726,13 @@ function MissionRoom({ mission, feedback, setFeedback, onBack, onSaveHistory }) 
           {submitError ? <p className="inline-error">{submitError}</p> : null}
         </section>
 
-        <aside className="panel coach-panel">
-          <div className="section-heading">
-            <div>
-              <h2>AI Coach</h2>
-              <p>{feedbackReady ? "完整反馈已整理到下方工作台。" : "提交后会生成结构化反馈。"}</p>
-            </div>
-            <Icon name="Bot" size={22} />
-          </div>
-          <CoachCard tone="sky" title="建议词块" lines={mission.chunks.slice(0, 2)} icon="Sparkles" />
-          <CoachCard tone="sun" title="成功标准" lines={mission.criteria} icon="ClipboardCheck" />
-          <CoachCard
-            tone="coral"
-            title={feedbackReady ? "反馈摘要" : "反馈等待中"}
-            lines={coachFeedbackLines}
-            icon={feedbackReady ? "BadgeCheck" : "Clock3"}
-          />
-          {feedbackReady ? (
-            <CoachCard
-              tone="mint"
-              title="反馈目录"
-              lines={["语法纠正 / 用词升级", "短语建议 / 汉英互译", "优质范文 / 中文译文"]}
-              icon="FileText"
-            />
-          ) : null}
-          {feedbackChunks.length && feedbackReady ? (
-            <CoachCard tone="sky" title="下次复用" lines={feedbackChunks} icon="RotateCcw" />
-          ) : null}
-        </aside>
-
         {isSubmitting ? <FeedbackLoading /> : null}
         {feedbackReady ? (
           <FeedbackStudio
             feedback={feedback}
-            grammarRows={grammarRows}
-            vocabularyRows={vocabularyRows}
-            phraseRows={phraseRowsData}
-            translations={translations}
-            modelEssay={modelEssay}
+            phraseRows={phraseErrorRows}
+            wordRows={wordErrorRows}
+            sentenceRows={sentenceErrorRows}
           />
         ) : null}
       </section>
@@ -720,7 +741,7 @@ function MissionRoom({ mission, feedback, setFeedback, onBack, onSaveHistory }) 
 }
 
 function FeedbackLoading() {
-  const stages = ["理解任务目标", "检查语法与用词", "生成互译和范文"];
+  const stages = ["定位错误短语", "检查错误单词", "整理错误句式"];
 
   return (
     <section className="panel feedback-loading" aria-live="polite">
@@ -729,8 +750,8 @@ function FeedbackLoading() {
       </div>
       <div>
         <span className="eyebrow">Live AI Coach</span>
-        <h2>正在整理一份可修改的反馈</h2>
-        <p>AI 会同时检查语法、用词、短语迁移、汉英互译和优质范文。</p>
+        <h2>正在整理纠错报告</h2>
+        <p>AI 会只保留本次回答里的短语、单词和句式错误，并给出正确示例。</p>
       </div>
       <div className="feedback-loading__steps">
         {stages.map((stage, index) => (
@@ -743,74 +764,43 @@ function FeedbackLoading() {
   );
 }
 
-function FeedbackStudio({ feedback, grammarRows, vocabularyRows, phraseRows, translations, modelEssay }) {
-  const score = feedback?.taskCompletion?.score ?? 0;
-  const reason = feedback?.taskCompletion?.reason || "AI 已对照任务目标完成检查。";
+function FeedbackStudio({ feedback, phraseRows, wordRows, sentenceRows }) {
   const summary = feedback?.summary || "反馈已生成，可以按模块修订。";
-  const priorities = cleanLines(feedback?.priorities, ["先把请求说清楚", "再补充原因和礼貌结尾"]);
-  const strengths = cleanLines(feedback?.strengths, ["已经完成基本任务"]);
-  const essay = {
-    en: modelEssay?.en || feedback?.betterVersion || "",
-    zh: modelEssay?.zh || "",
-  };
 
   return (
     <section className="panel feedback-studio">
-      <div className="feedback-studio__hero">
-        <div className="feedback-score" aria-label={`任务完成度 ${score}%`}>
-          <strong>{score || 0}</strong>
-          <span>/100</span>
-        </div>
-        <div className="feedback-studio__intro">
-          <span className="eyebrow">AI Feedback Studio</span>
-          <h2>把反馈变成下一版草稿</h2>
+      <div className="feedback-report-head">
+        <IconTile icon="ClipboardCheck" tone="mint" label="AI 纠错报告" />
+        <div>
+          <span className="eyebrow">AI Correction Report</span>
+          <h2>本次回答纠错报告</h2>
           <p>{summary}</p>
-          <small>{reason}</small>
-        </div>
-        <div className="feedback-next">
-          <Icon name="Target" size={20} />
-          <div>
-            <strong>下一步</strong>
-            <span>{feedback?.nextStep || "先修正最影响理解的句子，再补上自然的请求短语。"}</span>
-          </div>
         </div>
       </div>
 
-      <div className="feedback-strip">
-        <div>
-          <strong>优先修改</strong>
-          <div className="feedback-chip-row">
-            {priorities.map((item) => <span key={item}>{item}</span>)}
-          </div>
-        </div>
-        <div>
-          <strong>已经做对</strong>
-          <div className="feedback-chip-row">
-            {strengths.map((item) => <span key={item}>{item}</span>)}
-          </div>
-        </div>
-      </div>
-
-      <div className="feedback-section-grid">
+      <div className="feedback-report-stack">
         <CorrectionPanel
-          title="语法纠正"
-          icon="ClipboardCheck"
-          tone="coral"
-          rows={grammarRows}
-          emptyText="这次没有明显语法问题，继续保持句子结构完整。"
+          title="错误短语"
+          icon="Sparkles"
+          tone="mint"
+          rows={phraseRows}
+          emptyText="这次没有明显的错误短语。"
         />
         <CorrectionPanel
-          title="用词纠正"
+          title="错误单词"
           icon="BookOpen"
           tone="sky"
-          rows={vocabularyRows}
-          emptyText="暂未发现必须替换的用词，下一版可以尝试更礼貌的表达。"
+          rows={wordRows}
+          emptyText="这次没有明显的错误单词。"
+        />
+        <CorrectionPanel
+          title="错误句式"
+          icon="ClipboardCheck"
+          tone="coral"
+          rows={sentenceRows}
+          emptyText="这次没有明显的错误句式。"
         />
       </div>
-
-      <PhrasePanel rows={phraseRows} />
-      <TranslationPanel rows={translations} />
-      <ModelEssayPanel modelEssay={essay} />
     </section>
   );
 }
@@ -826,10 +816,10 @@ function CorrectionPanel({ title, icon, tone, rows, emptyText }) {
         <div className="correction-list">
           {rows.map((row, index) => {
             const data = typeof row === "object" && row ? row : { original: String(row || "") };
-            const original = data.original || data.issue || data.wrong || "原表达";
-            const correction = data.correction || data.suggestion || data.better || "建议表达";
-            const explanation = data.explanationZh || data.explanation || data.reason || "";
-            const exampleEn = data.exampleEn || data.example || "";
+            const original = data.original || data.issue || data.wrong || data.wrongPhrase || data.wrongWord || data.wrongPattern || "原表达";
+            const correction = data.correction || data.suggestion || data.better || data.correctPhrase || data.correctWord || data.correctPattern || data.phraseEn || "建议表达";
+            const explanation = data.explanationZh || data.explanation || data.reason || data.useCaseZh || "";
+            const exampleEn = data.exampleEn || data.example || data.correctExample || "";
             const exampleZh = data.exampleZh || data.translationZh || data.translation || "";
 
             return (
@@ -859,101 +849,6 @@ function CorrectionPanel({ title, icon, tone, rows, emptyText }) {
         <p className="feedback-empty">{emptyText}</p>
       )}
     </section>
-  );
-}
-
-function PhrasePanel({ rows }) {
-  return (
-    <section className="feedback-block tone-mint">
-      <div className="feedback-block__title">
-        <Icon name="Sparkles" size={21} />
-        <h3>建议短语与正确用例</h3>
-      </div>
-      {rows.length ? (
-        <div className="phrase-grid">
-          {rows.map((row, index) => {
-            const data = typeof row === "object" && row ? row : { phraseEn: String(row || "") };
-            return (
-              <article className="phrase-card" key={`${data.phraseEn || index}-${index}`}>
-                <strong>{data.phraseEn || "Useful phrase"}</strong>
-                <span>{data.phraseZh || "建议短语"}</span>
-                {data.useCaseZh ? <p>{data.useCaseZh}</p> : null}
-                {data.exampleEn ? <p className="ai-text">{data.exampleEn}</p> : null}
-                {data.exampleZh ? <small>{data.exampleZh}</small> : null}
-              </article>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="feedback-empty">提交后会把可迁移的短语和正确用例放在这里。</p>
-      )}
-    </section>
-  );
-}
-
-function TranslationPanel({ rows }) {
-  return (
-    <section className="feedback-block tone-sun">
-      <div className="feedback-block__title">
-        <Icon name="RefreshCw" size={21} />
-        <h3>汉英互译</h3>
-      </div>
-      {rows.length ? (
-        <div className="translation-grid">
-          {rows.map((row, index) => (
-            <article className="translation-card" key={`${row.en || row.zh || index}-${index}`}>
-              <div>
-                <span>中文意思</span>
-                <p>{row.zh || "中文表达"}</p>
-              </div>
-              <div>
-                <span>English</span>
-                <p>{row.en || "English expression"}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <p className="feedback-empty">AI 会把关键意思整理成中英对照，方便你迁移到下一次表达。</p>
-      )}
-    </section>
-  );
-}
-
-function ModelEssayPanel({ modelEssay }) {
-  return (
-    <section className="feedback-block tone-sky model-essay-block">
-      <div className="feedback-block__title">
-        <Icon name="FileText" size={21} />
-        <h3>优质范文与中文译文</h3>
-      </div>
-      {modelEssay.en || modelEssay.zh ? (
-        <div className="essay-grid">
-          <article>
-            <span>Model essay</span>
-            <p className="ai-text">{modelEssay.en || "AI 正在准备英文范文。"}</p>
-          </article>
-          <article>
-            <span>中文译文</span>
-            <p className="ai-text">{modelEssay.zh || "下一次反馈会补充对应中文译文。"}</p>
-          </article>
-        </div>
-      ) : (
-        <p className="feedback-empty">提交反馈后，这里会生成一版适合当前等级的优质范文和中文译文。</p>
-      )}
-    </section>
-  );
-}
-
-function CoachCard({ title, lines, icon, tone }) {
-  return (
-    <div className={`coach-card tone-${tone}`}>
-      <Icon name={icon} size={22} />
-      <div>
-        <strong>{title}</strong>
-        {lines.map((line) => <span key={line}>{line}</span>)}
-      </div>
-    </div>
   );
 }
 
@@ -1089,19 +984,9 @@ function HistoryView({ records, onStartMission }) {
 function HistoryDetail({ record }) {
   const feedback = record.feedback || {};
   const score = feedback.taskCompletion?.score ?? "--";
-  const priorities = cleanLines(feedback.priorities, ["继续补充更清楚的请求、原因和礼貌结尾"]);
-  const strengths = cleanLines(feedback.strengths, ["已经完成一次真实表达"]);
-  const chunks = cleanLines(feedback.chunksToReuse, record.chunks || []);
-  const phraseFallback = chunks.map((phrase) => ({
-    phraseEn: phrase,
-    phraseZh: "可复用表达",
-    useCaseZh: "下次完成类似任务时复用",
-  }));
-  const grammarRows = correctionRows(feedback.grammarCorrections, feedback.languageNotes);
-  const vocabularyRows = correctionRows(feedback.vocabularyCorrections);
-  const phraseRowsData = phraseRows(feedback.phraseSuggestions, phraseFallback);
-  const translations = translationRows(feedback.translations);
-  const modelEssay = feedback.modelEssay || { en: feedback.betterVersion || "", zh: "" };
+  const phraseRowsData = correctionRows(feedback.phraseCorrections, feedback.phraseSuggestions);
+  const wordRows = correctionRows(feedback.wordCorrections, feedback.vocabularyCorrections);
+  const sentenceRows = correctionRows(feedback.sentencePatternCorrections, feedback.grammarCorrections || feedback.languageNotes);
 
   return (
     <article className="panel history-detail">
@@ -1133,45 +1018,38 @@ function HistoryDetail({ record }) {
           </div>
           <p>{feedback.summary || "AI 已完成批改。"}</p>
           <small>{feedback.taskCompletion?.reason || "已按任务目标检查完成度。"}</small>
-          <div className="history-chip-row">
-            {priorities.map((item) => <span key={item}>{item}</span>)}
-          </div>
         </section>
       </div>
 
       <div className="history-mini-grid">
-        <div><strong>{grammarRows.length}</strong><span>语法点</span></div>
-        <div><strong>{vocabularyRows.length}</strong><span>用词点</span></div>
-        <div><strong>{phraseRowsData.length}</strong><span>建议短语</span></div>
-        <div><strong>{translations.length}</strong><span>互译条目</span></div>
+        <div><strong>{phraseRowsData.length}</strong><span>错误短语</span></div>
+        <div><strong>{wordRows.length}</strong><span>错误单词</span></div>
+        <div><strong>{sentenceRows.length}</strong><span>错误句式</span></div>
       </div>
 
-      <div className="history-chip-section">
-        <strong>做得好的地方</strong>
-        <div className="history-chip-row">
-          {strengths.map((item) => <span key={item}>{item}</span>)}
-        </div>
-      </div>
-
-      <div className="history-feedback-grid">
+      <div className="history-report-stack">
         <CorrectionPanel
-          title="语法纠正"
-          icon="ClipboardCheck"
-          tone="coral"
-          rows={grammarRows}
-          emptyText="这条记录没有明显语法问题。"
+          title="错误短语"
+          icon="Sparkles"
+          tone="mint"
+          rows={phraseRowsData}
+          emptyText="这条记录没有明显的错误短语。"
         />
         <CorrectionPanel
-          title="用词纠正"
+          title="错误单词"
           icon="BookOpen"
           tone="sky"
-          rows={vocabularyRows}
-          emptyText="这条记录没有必须替换的用词。"
+          rows={wordRows}
+          emptyText="这条记录没有明显的错误单词。"
+        />
+        <CorrectionPanel
+          title="错误句式"
+          icon="ClipboardCheck"
+          tone="coral"
+          rows={sentenceRows}
+          emptyText="这条记录没有明显的错误句式。"
         />
       </div>
-      <PhrasePanel rows={phraseRowsData} />
-      <TranslationPanel rows={translations} />
-      <ModelEssayPanel modelEssay={modelEssay} />
     </article>
   );
 }

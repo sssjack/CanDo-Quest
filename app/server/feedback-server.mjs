@@ -113,6 +113,9 @@ function normalizeFeedback(raw, fallbackText) {
     strengths: list(data.strengths),
     priorities: list(data.priorities),
     languageNotes: notes,
+    phraseCorrections: correctionList(data.phraseCorrections || data.phraseErrors || data.wrongPhrases || data.phraseSuggestions),
+    wordCorrections: correctionList(data.wordCorrections || data.wordErrors || data.wrongWords || data.vocabularyCorrections || data.wordChoiceCorrections || data.vocabulary),
+    sentencePatternCorrections: correctionList(data.sentencePatternCorrections || data.sentencePatternErrors || data.sentenceCorrections || data.grammarCorrections || data.grammar || data.languageNotes),
     grammarCorrections: correctionList(data.grammarCorrections || data.grammar || data.languageNotes),
     vocabularyCorrections: correctionList(data.vocabularyCorrections || data.wordChoiceCorrections || data.vocabulary),
     phraseSuggestions: phraseList(data.phraseSuggestions || data.suggestedPhrases || data.chunksToReuse),
@@ -195,9 +198,9 @@ async function callAi({ mission, draft }) {
 
 要求：
 1. 用中文反馈，但英文示例必须自然准确。
-2. 先判断任务是否完成，再指出最值得修改的 2-3 个点。
-3. 必须分别给出语法纠正、用词纠正、短语建议、正确用例、汉英互译、优质范文及范文中文译文。
-4. 纠正要适合学习者当前等级，不要把 A2 文本改成过难的学术表达。
+2. 只指出学习者回答里的错误短语、错误单词、错误句式，并给出正确表达和正确英文示例。
+3. 不要输出大段范文，不要输出汉英互译，不要泛泛鼓励。
+4. 纠正要适合学习者当前等级，不要把文本改成过难的学术表达。
 5. 如果用户文本很短，也要给出可执行的下一步。
 6. 只输出 JSON，不要 Markdown，不要代码块。`;
 
@@ -213,44 +216,33 @@ async function callAi({ mission, draft }) {
     outputSchema: {
       summary: "一句中文总评",
       taskCompletion: { score: "0-100", reason: "为什么" },
-      strengths: ["做得好的地方，1-3条"],
-      priorities: ["最值得修改的点，2-3条"],
-      grammarCorrections: [
+      phraseCorrections: [
         {
-          original: "学习者原句或问题片段",
-          correction: "正确表达",
-          explanationZh: "中文解释",
-          exampleEn: "正确英文用例",
-          exampleZh: "用例中文翻译"
+          original: "学习者使用的错误短语",
+          correction: "正确短语",
+          explanationZh: "为什么这个短语错",
+          exampleEn: "包含正确短语的英文例句",
+          exampleZh: "例句中文意思"
         }
       ],
-      vocabularyCorrections: [
+      wordCorrections: [
         {
-          original: "不自然或错误用词",
-          correction: "正确用词或更自然表达",
-          explanationZh: "中文解释",
-          exampleEn: "正确英文用例",
-          exampleZh: "用例中文翻译"
+          original: "学习者使用的错误单词",
+          correction: "正确单词",
+          explanationZh: "为什么这个词错",
+          exampleEn: "包含正确单词的英文例句",
+          exampleZh: "例句中文意思"
         }
       ],
-      phraseSuggestions: [
+      sentencePatternCorrections: [
         {
-          phraseEn: "建议短语",
-          phraseZh: "短语中文意思",
-          useCaseZh: "适用场景",
-          exampleEn: "英文例句",
-          exampleZh: "中文翻译"
+          original: "学习者使用的错误句式或整句",
+          correction: "正确句式或整句",
+          explanationZh: "为什么这个句式错",
+          exampleEn: "正确英文示例",
+          exampleZh: "示例中文意思"
         }
       ],
-      translations: [
-        { zh: "中文意思", en: "对应英文表达" }
-      ],
-      modelEssay: {
-        en: "一篇符合任务要求、适合该等级的优质英文范文",
-        zh: "范文的自然中文翻译"
-      },
-      betterVersion: "兼容字段：同 modelEssay.en",
-      chunksToReuse: ["下次可复用词块"],
       nextStep: "下一次修订动作",
     },
   };

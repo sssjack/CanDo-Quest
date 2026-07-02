@@ -778,6 +778,8 @@ function FeedbackStudio({ feedback, phraseRows, wordRows, sentenceRows }) {
         </div>
       </div>
 
+      <FeedbackAdvice feedback={feedback} />
+
       <div className="feedback-report-stack">
         <CorrectionPanel
           title="错误短语"
@@ -805,6 +807,79 @@ function FeedbackStudio({ feedback, phraseRows, wordRows, sentenceRows }) {
   );
 }
 
+function FeedbackAdvice({ feedback }) {
+  const naturalness = feedback?.chatNaturalness || {};
+  const naturalChecks = cleanLines(naturalness.checks, ["是否回应对方", "是否表达观点", "是否留下继续聊的问题", "语气是否自然友好"]);
+  const rewrite = feedback?.naturalRewrite || {};
+  const patterns = cleanLines(feedback?.errorPatterns, ["AI 会归纳本次最明显的错误模式"]);
+  const nextReplies = cleanLines(feedback?.nextReplies, ["What do you think about this?", "Have you had a similar experience?"]);
+  const exercise = feedback?.microExercise || {};
+
+  return (
+    <div className="feedback-advice-stack">
+      <section className="feedback-advice-card">
+        <div className="feedback-advice-card__title">
+          <Icon name="MessageCircle" size={20} />
+          <h3>聊天自然度</h3>
+          {naturalness.score ? <span>{naturalness.score}/100</span> : null}
+        </div>
+        <p>{naturalness.statusZh || "检查这段话是否像真实网友聊天，而不只是语法正确。"}</p>
+        <div className="feedback-mini-list">
+          {naturalChecks.map((item) => <span key={item}>{item}</span>)}
+        </div>
+      </section>
+
+      <section className="feedback-advice-card">
+        <div className="feedback-advice-card__title">
+          <Icon name="WandSparkles" size={20} />
+          <h3>一句话自然改写</h3>
+        </div>
+        {rewrite.original ? (
+          <div className="rewrite-pair">
+            <span>原句</span>
+            <p>{rewrite.original}</p>
+          </div>
+        ) : null}
+        <div className="rewrite-pair rewrite-pair--better">
+          <span>更自然聊天版</span>
+          <p>{rewrite.rewrite || "AI 会把最需要修改的一句话改成更自然的聊天表达。"}</p>
+        </div>
+        {rewrite.reasonZh ? <small>{rewrite.reasonZh}</small> : null}
+      </section>
+
+      <section className="feedback-advice-card">
+        <div className="feedback-advice-card__title">
+          <Icon name="Target" size={20} />
+          <h3>本次错误模式</h3>
+        </div>
+        <div className="feedback-mini-list">
+          {patterns.map((item) => <span key={item}>{item}</span>)}
+        </div>
+      </section>
+
+      <section className="feedback-advice-card">
+        <div className="feedback-advice-card__title">
+          <Icon name="Send" size={20} />
+          <h3>下一句可以这样接</h3>
+        </div>
+        <div className="next-reply-list">
+          {nextReplies.map((item) => <p key={item}>{item}</p>)}
+        </div>
+      </section>
+
+      <section className="feedback-advice-card">
+        <div className="feedback-advice-card__title">
+          <Icon name="RotateCcw" size={20} />
+          <h3>小练习</h3>
+        </div>
+        <p>{exercise.instructionZh || "用报告里的正确表达，重写一个更自然的聊天句子。"}</p>
+        {exercise.prompt ? <strong>{exercise.prompt}</strong> : null}
+        {exercise.answerHint ? <small>{exercise.answerHint}</small> : null}
+      </section>
+    </div>
+  );
+}
+
 function CorrectionPanel({ title, icon, tone, rows, emptyText }) {
   return (
     <section className={`feedback-block tone-${tone}`}>
@@ -821,9 +896,11 @@ function CorrectionPanel({ title, icon, tone, rows, emptyText }) {
             const explanation = data.explanationZh || data.explanation || data.reason || data.useCaseZh || "";
             const exampleEn = data.exampleEn || data.example || data.correctExample || "";
             const exampleZh = data.exampleZh || data.translationZh || data.translation || "";
+            const priority = data.priority || data.priorityZh || data.severity || "";
 
             return (
               <article className="correction-item" key={`${title}-${index}`}>
+                {priority ? <span className="correction-priority">{priority}</span> : null}
                 <div className="correction-pair">
                   <div>
                     <span className="correction-label">原表达</span>
@@ -1020,6 +1097,8 @@ function HistoryDetail({ record }) {
           <small>{feedback.taskCompletion?.reason || "已按任务目标检查完成度。"}</small>
         </section>
       </div>
+
+      <FeedbackAdvice feedback={feedback} />
 
       <div className="history-mini-grid">
         <div><strong>{phraseRowsData.length}</strong><span>错误短语</span></div>

@@ -49,6 +49,42 @@ function extractJsonObject(text) {
 function normalizeFeedback(raw, fallbackText) {
   const data = raw && typeof raw === "object" ? raw : {};
   const list = (value) => (Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, 5) : []);
+  const correctionList = (value) =>
+    Array.isArray(value)
+      ? value
+          .filter((item) => item && typeof item === "object")
+          .slice(0, 5)
+          .map((item) => ({
+            original: String(item.original || item.issue || item.wrong || "").trim(),
+            correction: String(item.correction || item.better || item.suggestion || "").trim(),
+            explanationZh: String(item.explanationZh || item.explanation || item.reason || item.suggestion || "").trim(),
+            exampleEn: String(item.exampleEn || item.example || "").trim(),
+            exampleZh: String(item.exampleZh || item.translationZh || item.translation || "").trim(),
+          }))
+      : [];
+  const phraseList = (value) =>
+    Array.isArray(value)
+      ? value
+          .filter((item) => item && typeof item === "object")
+          .slice(0, 6)
+          .map((item) => ({
+            phraseEn: String(item.phraseEn || item.phrase || item.english || "").trim(),
+            phraseZh: String(item.phraseZh || item.chinese || item.meaning || "").trim(),
+            useCaseZh: String(item.useCaseZh || item.useCase || item.scene || "").trim(),
+            exampleEn: String(item.exampleEn || item.example || "").trim(),
+            exampleZh: String(item.exampleZh || item.translation || "").trim(),
+          }))
+      : [];
+  const translationList = (value) =>
+    Array.isArray(value)
+      ? value
+          .filter((item) => item && typeof item === "object")
+          .slice(0, 6)
+          .map((item) => ({
+            zh: String(item.zh || item.chinese || item.cn || "").trim(),
+            en: String(item.en || item.english || "").trim(),
+          }))
+      : [];
   const notes = Array.isArray(data.languageNotes)
     ? data.languageNotes
         .filter((item) => item && typeof item === "object")
@@ -62,6 +98,11 @@ function normalizeFeedback(raw, fallbackText) {
 
   const taskCompletion = data.taskCompletion && typeof data.taskCompletion === "object" ? data.taskCompletion : {};
   const score = Number(taskCompletion.score ?? data.score ?? 0);
+  const modelEssaySource = data.modelEssay && typeof data.modelEssay === "object" ? data.modelEssay : {};
+  const modelEssay = {
+    en: String(modelEssaySource.en || modelEssaySource.english || data.betterVersion || data.rewrite || "").trim(),
+    zh: String(modelEssaySource.zh || modelEssaySource.chinese || data.betterVersionZh || data.rewriteZh || "").trim(),
+  };
 
   return {
     summary: String(data.summary || fallbackText || "AI 已完成反馈。").trim(),
@@ -72,6 +113,11 @@ function normalizeFeedback(raw, fallbackText) {
     strengths: list(data.strengths),
     priorities: list(data.priorities),
     languageNotes: notes,
+    grammarCorrections: correctionList(data.grammarCorrections || data.grammar || data.languageNotes),
+    vocabularyCorrections: correctionList(data.vocabularyCorrections || data.wordChoiceCorrections || data.vocabulary),
+    phraseSuggestions: phraseList(data.phraseSuggestions || data.suggestedPhrases || data.chunksToReuse),
+    translations: translationList(data.translations || data.bilingualExamples || data.translationPairs),
+    modelEssay,
     betterVersion: String(data.betterVersion || data.rewrite || "").trim(),
     chunksToReuse: list(data.chunksToReuse || data.reusableChunks),
     nextStep: String(data.nextStep || "").trim(),
@@ -145,14 +191,15 @@ async function callAi({ mission, draft }) {
     throw error;
   }
 
-  const systemPrompt = `你是 CanDo Quest 的英语学习 AI Coach。你的任务是基于 CEFR can-do 目标和任务成功标准，给学习者真实、具体、可修改的反馈。
+  const systemPrompt = `你是 CanDo Quest 的英语学习 AI Coach。你的任务是基于 CEFR can-do 目标和任务成功标准，给学习者真实、具体、可修改的英语反馈。
 
 要求：
 1. 用中文反馈，但英文示例必须自然准确。
 2. 先判断任务是否完成，再指出最值得修改的 2-3 个点。
-3. 不要泛泛鼓励，不要只纠语法；必须覆盖任务完成度、礼貌程度/语篇结构、可迁移词块。
-4. 如果用户文本很短，也要给出可执行的下一步。
-5. 只输出 JSON，不要 Markdown。`;
+3. 必须分别给出语法纠正、用词纠正、短语建议、正确用例、汉英互译、优质范文及范文中文译文。
+4. 纠正要适合学习者当前等级，不要把 A2 文本改成过难的学术表达。
+5. 如果用户文本很短，也要给出可执行的下一步。
+6. 只输出 JSON，不要 Markdown，不要代码块。`;
 
   const userPrompt = {
     mission: {
@@ -168,8 +215,41 @@ async function callAi({ mission, draft }) {
       taskCompletion: { score: "0-100", reason: "为什么" },
       strengths: ["做得好的地方，1-3条"],
       priorities: ["最值得修改的点，2-3条"],
-      languageNotes: [{ issue: "问题", suggestion: "修改建议", example: "英文示例" }],
-      betterVersion: "保留学习者原意的改写版本",
+      grammarCorrections: [
+        {
+          original: "学习者原句或问题片段",
+          correction: "正确表达",
+          explanationZh: "中文解释",
+          exampleEn: "正确英文用例",
+          exampleZh: "用例中文翻译"
+        }
+      ],
+      vocabularyCorrections: [
+        {
+          original: "不自然或错误用词",
+          correction: "正确用词或更自然表达",
+          explanationZh: "中文解释",
+          exampleEn: "正确英文用例",
+          exampleZh: "用例中文翻译"
+        }
+      ],
+      phraseSuggestions: [
+        {
+          phraseEn: "建议短语",
+          phraseZh: "短语中文意思",
+          useCaseZh: "适用场景",
+          exampleEn: "英文例句",
+          exampleZh: "中文翻译"
+        }
+      ],
+      translations: [
+        { zh: "中文意思", en: "对应英文表达" }
+      ],
+      modelEssay: {
+        en: "一篇符合任务要求、适合该等级的优质英文范文",
+        zh: "范文的自然中文翻译"
+      },
+      betterVersion: "兼容字段：同 modelEssay.en",
       chunksToReuse: ["下次可复用词块"],
       nextStep: "下一次修订动作",
     },
@@ -182,7 +262,7 @@ async function callAi({ mission, draft }) {
       { role: "user", content: JSON.stringify(userPrompt, null, 2) },
     ],
     temperature: 0.2,
-    max_tokens: 1400,
+    max_tokens: 2400,
   };
 
   const data = await postJson(

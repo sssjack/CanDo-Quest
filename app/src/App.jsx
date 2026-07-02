@@ -1,0 +1,737 @@
+import { useMemo, useState } from "react";
+import {
+  Archive,
+  BadgeCheck,
+  BookOpen,
+  BookmarkPlus,
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  ClipboardCheck,
+  Clock3,
+  FileText,
+  GraduationCap,
+  Headphones,
+  LayoutDashboard,
+  LibraryBig,
+  MailCheck,
+  Map,
+  Menu,
+  MessageCircle,
+  PackageCheck,
+  Plane,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Route,
+  Send,
+  Sparkles,
+  Target,
+  UserRound,
+  UsersRound,
+  WandSparkles,
+  X,
+} from "lucide-react";
+
+const iconOf = (name, fallback = "Circle") =>
+  ICONS[name] || ICONS[fallback] || (() => null);
+
+const ICONS = {
+  Archive,
+  BadgeCheck,
+  BookOpen,
+  BookmarkPlus,
+  Bot,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  ClipboardCheck,
+  Clock3,
+  FileText,
+  GraduationCap,
+  Headphones,
+  LayoutDashboard,
+  LibraryBig,
+  MailCheck,
+  Map,
+  Menu,
+  MessageCircle,
+  PackageCheck,
+  Plane,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Route,
+  Send,
+  Sparkles,
+  Target,
+  UserRound,
+  UsersRound,
+  WandSparkles,
+  X,
+};
+
+const NAV_ITEMS = [
+  { id: "dashboard", label: "工作台", icon: "LayoutDashboard" },
+  { id: "map", label: "任务地图", icon: "Map" },
+  { id: "input", label: "输入流", icon: "BookOpen" },
+  { id: "portfolio", label: "作品档案", icon: "Archive" },
+];
+
+const ABILITY_NODES = [
+  {
+    id: "intro",
+    level: "A1",
+    title: "介绍自己",
+    canDo: "我能用简单句介绍自己和身边的人。",
+    icon: "UserRound",
+    tone: "mint",
+    status: "已复盘",
+    progress: 100,
+    x: "18%",
+    y: "20%",
+  },
+  {
+    id: "request",
+    level: "A2",
+    title: "礼貌请求",
+    canDo: "我能用礼貌语言提出请求并说明原因。",
+    icon: "MailCheck",
+    tone: "sky",
+    status: "进行中",
+    progress: 72,
+    x: "63%",
+    y: "34%",
+  },
+  {
+    id: "travel",
+    level: "A2",
+    title: "旅行咨询",
+    canDo: "我能询问价格、时间、地点并确认信息。",
+    icon: "Plane",
+    tone: "coral",
+    status: "可挑战",
+    progress: 48,
+    x: "22%",
+    y: "63%",
+  },
+  {
+    id: "opinion",
+    level: "B1",
+    title: "表达观点",
+    canDo: "我能解释一个决定的原因并表达偏好。",
+    icon: "MessageCircle",
+    tone: "sun",
+    status: "下一步",
+    progress: 28,
+    x: "66%",
+    y: "68%",
+  },
+];
+
+const MISSIONS = [
+  {
+    id: "extension-email",
+    level: "A2",
+    scene: "校园沟通",
+    title: "给老师写一封申请延期的邮件",
+    subtitle: "先读两个同水平样例，再写 80-120 词。AI 会聚焦礼貌程度、原因清晰度和词块使用。",
+    icon: "MailCheck",
+    tone: "coral",
+    criteria: ["请求明确", "原因清楚", "语气礼貌", "结尾得体"],
+    chunks: ["I was wondering if...", "Would it be possible to...", "because of..."],
+    draft:
+      "Dear Ms. Chen,\n\nI was wondering if it would be possible to hand in my history report two days later. I had a fever this week and could not finish the research on time.\n\nThank you for understanding.\nBest regards,\nKiki",
+  },
+  {
+    id: "travel-story",
+    level: "A2",
+    scene: "过去经历",
+    title: "讲述一次旅行经历",
+    subtitle: "用时间线讲清楚出发、途中和印象最深的一个时刻，录音或写作都可以。",
+    icon: "Plane",
+    tone: "mint",
+    criteria: ["时间顺序", "动词过去式", "地点细节", "感受明确"],
+    chunks: ["First, we arrived at...", "The best part was...", "I felt nervous but excited."],
+    draft:
+      "Last month I went to Hangzhou with my cousin. We arrived at the train station at 9 a.m. The best part was walking near the lake in the evening.",
+  },
+  {
+    id: "product-intro",
+    level: "B1",
+    scene: "展示表达",
+    title: "做一次 60 秒产品介绍",
+    subtitle: "围绕目标用户、核心卖点和使用场景组织表达，练习观点和理由的连接。",
+    icon: "PackageCheck",
+    tone: "sky",
+    criteria: ["目标用户", "功能描述", "理由连接", "收尾号召"],
+    chunks: ["This product is designed for...", "The reason why it helps is that...", "Compared with..."],
+    draft:
+      "This product is designed for students who want to practice English every day. The reason why it helps is that each task is connected with a real situation.",
+  },
+];
+
+const INPUT_ASSETS = [
+  {
+    id: "mail-sample",
+    title: "邮件样例",
+    level: "A2",
+    time: "3 min",
+    icon: "MailCheck",
+    tone: "coral",
+    chunk: "Would it be possible to...",
+    detail: "延期、请假、预约变更的礼貌请求样例。",
+  },
+  {
+    id: "short-story",
+    title: "短故事",
+    level: "A2",
+    time: "5 min",
+    icon: "BookOpen",
+    tone: "mint",
+    chunk: "because, so, however",
+    detail: "过去经历微故事，适合复述和改写。",
+  },
+  {
+    id: "listening",
+    title: "对话听力",
+    level: "A2+",
+    time: "4 min",
+    icon: "Headphones",
+    tone: "sky",
+    chunk: "I was wondering if...",
+    detail: "师生沟通场景，带文本稿和关键词。",
+  },
+  {
+    id: "reading-note",
+    title: "活动说明阅读",
+    level: "B1",
+    time: "6 min",
+    icon: "FileText",
+    tone: "sun",
+    chunk: "Please make sure that...",
+    detail: "从说明中提取时间、地点和行动要求。",
+  },
+];
+
+const PORTFOLIO_ITEMS = [
+  {
+    id: "p1",
+    title: "申请延期邮件",
+    level: "A2 礼貌请求",
+    icon: "MailCheck",
+    tone: "coral",
+    trail: "初稿 -> AI反馈 -> 修订稿",
+    tag: "已复盘",
+  },
+  {
+    id: "p2",
+    title: "旅行经历讲述",
+    level: "A2 过去故事",
+    icon: "Route",
+    tone: "mint",
+    trail: "录音 + 转写 + 二次复述",
+    tag: "已复盘",
+  },
+  {
+    id: "p3",
+    title: "产品介绍",
+    level: "B1 观点表达",
+    icon: "PackageCheck",
+    tone: "sky",
+    trail: "结构建议 + 词块迁移",
+    tag: "已复盘",
+  },
+  {
+    id: "p4",
+    title: "活动说明阅读",
+    level: "B1 信息提取",
+    icon: "ClipboardCheck",
+    tone: "sun",
+    trail: "阅读报告 + 摘要改写",
+    tag: "已复盘",
+  },
+];
+
+const SCORE_BARS = [
+  { label: "任务完成度", value: 82, tone: "mint" },
+  { label: "清晰度", value: 76, tone: "sky" },
+  { label: "准确性", value: 62, tone: "coral" },
+  { label: "词块迁移", value: 70, tone: "sun" },
+];
+
+function Icon({ name, size = 20, strokeWidth = 2 }) {
+  const LucideIcon = iconOf(name);
+  return <LucideIcon size={size} strokeWidth={strokeWidth} aria-hidden="true" />;
+}
+
+function IconTile({ icon, tone, label }) {
+  return (
+    <div className={`icon-tile tone-${tone}`} aria-label={label}>
+      <Icon name={icon} size={30} strokeWidth={2.2} />
+      <span className="icon-tile__spark" />
+      <span className="icon-tile__line icon-tile__line--one" />
+      <span className="icon-tile__line icon-tile__line--two" />
+    </div>
+  );
+}
+
+function Header({ activeView, onViewChange, menuOpen, setMenuOpen }) {
+  return (
+    <header className="topbar">
+      <button className="brand" onClick={() => onViewChange("dashboard")} aria-label="回到工作台">
+        <span className="brand-mark">
+          <Icon name="Sparkles" size={18} />
+        </span>
+        <span>CanDo Quest</span>
+      </button>
+
+      <nav className={`nav ${menuOpen ? "is-open" : ""}`} aria-label="主导航">
+        {NAV_ITEMS.map((item) => (
+          <button
+            className={`nav-item ${activeView === item.id ? "is-active" : ""}`}
+            key={item.id}
+            onClick={() => {
+              onViewChange(item.id);
+              setMenuOpen(false);
+            }}
+            title={item.label}
+          >
+            <Icon name={item.icon} size={16} />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="top-actions">
+        <span className="level-pill">A2+</span>
+        <button className="avatar" aria-label="用户中心">K</button>
+        <button
+          className="icon-button menu-button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? "关闭菜单" : "打开菜单"}
+        >
+          <Icon name={menuOpen ? "X" : "Menu"} size={20} />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function AbilityMap({ selectedNode, onSelectNode, compact = false }) {
+  return (
+    <section className={`panel ability-panel ${compact ? "ability-panel--compact" : ""}`}>
+      <div className="section-heading">
+        <div>
+          <h2>Can-do 能力地图</h2>
+          <p>A1 到 B2 的真实任务城市</p>
+        </div>
+        <Icon name="Map" size={22} />
+      </div>
+
+      <div className="city-map" role="list" aria-label="能力节点">
+        <div className="city-zone city-zone--school">School</div>
+        <div className="city-zone city-zone--travel">Travel</div>
+        <div className="city-zone city-zone--work">Work</div>
+        {ABILITY_NODES.map((node) => (
+          <button
+            key={node.id}
+            className={`map-node tone-${node.tone} ${selectedNode.id === node.id ? "is-selected" : ""}`}
+            style={{ "--x": node.x, "--y": node.y }}
+            onClick={() => onSelectNode(node)}
+          >
+            <span className="map-node__badge">{node.level}</span>
+            <Icon name={node.icon} size={22} />
+            <span className="map-node__label">{node.title}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="map-detail">
+        <div className="map-detail__head">
+          <IconTile icon={selectedNode.icon} tone={selectedNode.tone} label={selectedNode.title} />
+          <div>
+            <span className="eyebrow">{selectedNode.level} / {selectedNode.status}</span>
+            <h3>{selectedNode.title}</h3>
+          </div>
+        </div>
+        <p>{selectedNode.canDo}</p>
+        <div className="meter" aria-label={`${selectedNode.title}进度 ${selectedNode.progress}%`}>
+          <span style={{ width: `${selectedNode.progress}%` }} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MissionCard({ mission, onStart, onNext }) {
+  return (
+    <section className="panel mission-card">
+      <div className="mission-card__copy">
+        <span className="tag tag-coral">今日任务</span>
+        <div className="mission-title-row">
+          <IconTile icon={mission.icon} tone={mission.tone} label={mission.title} />
+          <div>
+            <h2>{mission.title}</h2>
+            <p>{mission.subtitle}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mission-card__footer">
+        <div className="criteria-box">
+          <strong>Success criteria</strong>
+          <span>{mission.criteria.join(" / ")}</span>
+        </div>
+        <div className="action-row">
+          <button className="primary-button" onClick={onStart}>
+            <Icon name="Play" size={17} />
+            开始任务
+          </button>
+          <button className="secondary-button" onClick={onNext}>
+            <Icon name="RefreshCw" size={16} />
+            换一个
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FeedbackPanel({ feedbackReady, onOpenMission }) {
+  return (
+    <aside className="panel feedback-panel">
+      <div className="section-heading">
+        <div>
+          <h2>最近反馈</h2>
+          <p>{feedbackReady ? "新反馈已生成" : "等待下一次提交"}</p>
+        </div>
+        <Icon name="Bot" size={22} />
+      </div>
+
+      <div className="feedback-bars">
+        <Progress label="任务完成度" value={feedbackReady ? 88 : 82} tone="mint" />
+        <Progress label="本周输入量" value={feedbackReady ? 72 : 64} tone="sky" meta="38 min" />
+      </div>
+
+      <div className="coach-note">
+        <IconTile icon={feedbackReady ? "BadgeCheck" : "WandSparkles"} tone={feedbackReady ? "mint" : "sky"} label="AI Coach" />
+        <div>
+          <strong>{feedbackReady ? "修订方向已锁定" : "下次优先改进"}</strong>
+          <p>{feedbackReady ? "保留礼貌请求词块，把原因放在第二句并补上具体日期。" : "过去时一致性 + 礼貌请求词块。"}</p>
+        </div>
+      </div>
+
+      <button className="ghost-button" onClick={onOpenMission}>
+        <Icon name="Sparkles" size={16} />
+        AI Coach
+      </button>
+    </aside>
+  );
+}
+
+function Progress({ label, value, tone, meta }) {
+  return (
+    <div className="progress-row">
+      <div>
+        <span>{label}</span>
+        {meta ? <strong>{meta}</strong> : <strong>{value}%</strong>}
+      </div>
+      <div className={`progress-track tone-${tone}`}>
+        <span style={{ width: `${value}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function InputStream({ selectedInput, onSelectInput, expanded = false }) {
+  return (
+    <section className={`input-stream ${expanded ? "input-stream--expanded" : ""}`}>
+      <div className="section-heading">
+        <div>
+          <h2>可理解输入流</h2>
+          <p>按当前任务和水平推荐</p>
+        </div>
+        <Icon name="LibraryBig" size={22} />
+      </div>
+
+      <div className="input-grid">
+        {INPUT_ASSETS.map((asset) => (
+          <button
+            className={`input-card panel ${selectedInput.id === asset.id ? "is-selected" : ""}`}
+            key={asset.id}
+            onClick={() => onSelectInput(asset)}
+          >
+            <IconTile icon={asset.icon} tone={asset.tone} label={asset.title} />
+            <div>
+              <h3>{asset.title}</h3>
+              <span>{asset.level} / {asset.time}</span>
+              <p>{asset.chunk}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {expanded ? (
+        <div className="panel input-preview">
+          <IconTile icon={selectedInput.icon} tone={selectedInput.tone} label={selectedInput.title} />
+          <div>
+            <span className="eyebrow">{selectedInput.level} / {selectedInput.time}</span>
+            <h3>{selectedInput.title}</h3>
+            <p>{selectedInput.detail}</p>
+            <div className="chunk-row">
+              <span>{selectedInput.chunk}</span>
+              <button className="secondary-button">
+                <Icon name="BookmarkPlus" size={16} />
+                收藏词块
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Dashboard({ mission, selectedNode, selectedInput, feedbackReady, onStart, onNext, onSelectNode, onSelectInput }) {
+  return (
+    <main className="page-shell">
+      <section className="hero-copy">
+        <h1>早上好，今天完成一个真实任务。</h1>
+        <p>目标不是多刷一课，而是留下一个可以展示的能力证据。</p>
+      </section>
+
+      <section className="dashboard-grid">
+        <AbilityMap selectedNode={selectedNode} onSelectNode={onSelectNode} />
+        <MissionCard mission={mission} onStart={onStart} onNext={onNext} />
+        <FeedbackPanel feedbackReady={feedbackReady} onOpenMission={onStart} />
+        <InputStream selectedInput={selectedInput} onSelectInput={onSelectInput} />
+      </section>
+    </main>
+  );
+}
+
+function MissionRoom({ mission, feedbackReady, setFeedbackReady, onBack }) {
+  const [draft, setDraft] = useState(mission.draft);
+  const wordCount = useMemo(() => draft.trim().split(/\s+/).filter(Boolean).length, [draft]);
+
+  return (
+    <main className="page-shell mission-room">
+      <div className="room-header">
+        <button className="secondary-button" onClick={onBack}>
+          <Icon name="ChevronLeft" size={16} />
+          返回工作台
+        </button>
+        <div>
+          <span className="eyebrow">{mission.level} / {mission.scene}</span>
+          <h1>{mission.title}</h1>
+        </div>
+      </div>
+
+      <section className="room-grid">
+        <aside className="panel step-panel">
+          {["输入", "尝试", "反馈", "整理"].map((step, index) => (
+            <div className={`step-item ${index <= (feedbackReady ? 2 : 1) ? "is-active" : ""}`} key={step}>
+              <span>{index + 1}</span>
+              <strong>{step}</strong>
+            </div>
+          ))}
+        </aside>
+
+        <section className="panel writing-panel">
+          <div className="section-heading">
+            <div>
+              <h2>先完成任务，再整理语言</h2>
+              <p>{wordCount} words / 建议 80-120 words</p>
+            </div>
+            <IconTile icon={mission.icon} tone={mission.tone} label={mission.title} />
+          </div>
+          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} aria-label="任务输出草稿" />
+          <div className="writing-actions">
+            <div className="chunk-list">
+              {mission.chunks.map((chunk) => <span key={chunk}>{chunk}</span>)}
+            </div>
+            <button className="primary-button" onClick={() => setFeedbackReady(true)}>
+              <Icon name="Send" size={17} />
+              提交给 AI 反馈
+            </button>
+          </div>
+        </section>
+
+        <aside className="panel coach-panel">
+          <div className="section-heading">
+            <div>
+              <h2>AI Coach</h2>
+              <p>只给最值得修改的 2-3 个点。</p>
+            </div>
+            <Icon name="Bot" size={22} />
+          </div>
+          <CoachCard tone="sky" title="建议词块" lines={mission.chunks.slice(0, 2)} icon="Sparkles" />
+          <CoachCard tone="sun" title="成功标准" lines={mission.criteria} icon="ClipboardCheck" />
+          <CoachCard
+            tone="coral"
+            title={feedbackReady ? "反馈预览" : "反馈等待中"}
+            lines={
+              feedbackReady
+                ? ["请求已经清楚", "补充具体截止日期", "结尾可以更自然"]
+                : ["提交后会对照成功标准给出建议"]
+            }
+            icon={feedbackReady ? "BadgeCheck" : "Clock3"}
+          />
+        </aside>
+      </section>
+    </main>
+  );
+}
+
+function CoachCard({ title, lines, icon, tone }) {
+  return (
+    <div className={`coach-card tone-${tone}`}>
+      <Icon name={icon} size={22} />
+      <div>
+        <strong>{title}</strong>
+        {lines.map((line) => <span key={line}>{line}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function MapView({ selectedNode, onSelectNode }) {
+  return (
+    <main className="page-shell split-page">
+      <AbilityMap selectedNode={selectedNode} onSelectNode={onSelectNode} compact />
+      <section className="panel detail-panel">
+        <IconTile icon={selectedNode.icon} tone={selectedNode.tone} label={selectedNode.title} />
+        <span className="eyebrow">{selectedNode.level} / {selectedNode.status}</span>
+        <h1>{selectedNode.title}</h1>
+        <p>{selectedNode.canDo}</p>
+        <div className="detail-list">
+          <div><Icon name="Target" size={18} />真实任务：写邮件、咨询、复述或表达观点</div>
+          <div><Icon name="FileText" size={18} />证据类型：初稿、修订稿、录音、AI 反馈</div>
+          <div><Icon name="RotateCcw" size={18} />下一步：完成后用反馈做二次提交</div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function InputView({ selectedInput, onSelectInput }) {
+  return (
+    <main className="page-shell">
+      <section className="hero-copy">
+        <h1>输入不是刷题，是持续接触可理解材料。</h1>
+        <p>材料会围绕当前任务推荐，保留轻量理解确认和词块收藏。</p>
+      </section>
+      <InputStream selectedInput={selectedInput} onSelectInput={onSelectInput} expanded />
+    </main>
+  );
+}
+
+function PortfolioView() {
+  return (
+    <main className="page-shell portfolio-page">
+      <section className="hero-copy">
+        <h1>作品档案</h1>
+        <p>每个作品都是一次真实任务的能力证据，保留初稿、反馈和修订稿。</p>
+      </section>
+
+      <section className="portfolio-summary">
+        <div className="panel growth-card">
+          <h2>本月成长</h2>
+          <div className="growth-numbers">
+            <strong>12</strong><span>完成并修订任务</span>
+            <strong>38</strong><span>分钟可理解输入</span>
+          </div>
+        </div>
+
+        <div className="panel score-card">
+          <h2>能力雷达摘要</h2>
+          {SCORE_BARS.map((bar) => <Progress key={bar.label} {...bar} />)}
+        </div>
+
+        <div className="panel teacher-card">
+          <IconTile icon="GraduationCap" tone="sky" label="教师可见" />
+          <div>
+            <h2>教师可见</h2>
+            <p>教师能按 can-do 目标查看学生作品，AI 反馈和教师评语明确区分。</p>
+            <button className="primary-button">
+              <Icon name="UsersRound" size={17} />
+              查看班级
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section className="portfolio-grid">
+        {PORTFOLIO_ITEMS.map((item) => (
+          <article className="panel portfolio-card" key={item.id}>
+            <IconTile icon={item.icon} tone={item.tone} label={item.title} />
+            <div>
+              <div className="portfolio-card__head">
+                <div>
+                  <h2>{item.title}</h2>
+                  <span>{item.level}</span>
+                </div>
+                <span className="tag">{item.tag}</span>
+              </div>
+              <p>{item.trail}</p>
+            </div>
+          </article>
+        ))}
+      </section>
+    </main>
+  );
+}
+
+export function App() {
+  const [activeView, setActiveView] = useState("dashboard");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [missionIndex, setMissionIndex] = useState(0);
+  const [selectedNode, setSelectedNode] = useState(ABILITY_NODES[1]);
+  const [selectedInput, setSelectedInput] = useState(INPUT_ASSETS[0]);
+  const [feedbackReady, setFeedbackReady] = useState(false);
+  const mission = MISSIONS[missionIndex];
+
+  const handleNextMission = () => {
+    setMissionIndex((index) => (index + 1) % MISSIONS.length);
+    setFeedbackReady(false);
+  };
+
+  return (
+    <div className="app">
+      <Header
+        activeView={activeView}
+        onViewChange={setActiveView}
+        menuOpen={menuOpen}
+        setMenuOpen={setMenuOpen}
+      />
+
+      {activeView === "dashboard" ? (
+        <Dashboard
+          mission={mission}
+          selectedNode={selectedNode}
+          selectedInput={selectedInput}
+          feedbackReady={feedbackReady}
+          onStart={() => setActiveView("mission")}
+          onNext={handleNextMission}
+          onSelectNode={setSelectedNode}
+          onSelectInput={setSelectedInput}
+        />
+      ) : null}
+
+      {activeView === "mission" ? (
+        <MissionRoom
+          mission={mission}
+          feedbackReady={feedbackReady}
+          setFeedbackReady={setFeedbackReady}
+          onBack={() => setActiveView("dashboard")}
+        />
+      ) : null}
+
+      {activeView === "map" ? <MapView selectedNode={selectedNode} onSelectNode={setSelectedNode} /> : null}
+      {activeView === "input" ? <InputView selectedInput={selectedInput} onSelectInput={setSelectedInput} /> : null}
+      {activeView === "portfolio" ? <PortfolioView /> : null}
+    </div>
+  );
+}
